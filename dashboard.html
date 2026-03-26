@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Poly-Kalshi Arb Dashboard</title>
+  <style>
+    :root {
+      --bg: #0d0f14;
+      --surface: #151820;
+      --border: #1e2535;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #eab308;
+      --blue: #3b82f6;
+      --purple: #a855f7;
+      --cyan: #06b6d4;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--cyan);
+    }
+
+    .logo span { color: var(--purple); }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .badge-dry  { background: rgba(234,179,8,.15);  color: var(--yellow); border: 1px solid rgba(234,179,8,.3); }
+    .badge-live { background: rgba(34,197,94,.15);  color: var(--green);  border: 1px solid rgba(34,197,94,.3); }
+    .badge-halt { background: rgba(239,68,68,.15);  color: var(--red);    border: 1px solid rgba(239,68,68,.3); }
+
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    .last-update {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    /* ── Layout ── */
+    main {
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ── Stat cards ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .stat-value.green  { color: var(--green); }
+    .stat-value.yellow { color: var(--yellow); }
+    .stat-value.red    { color: var(--red); }
+    .stat-value.blue   { color: var(--blue); }
+    .stat-value.cyan   { color: var(--cyan); }
+
+    .stat-sub {
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 4px;
+    }
+
+    /* ── Section heading ── */
+    .section-title {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── Arb alert ── */
+    .arb-alert {
+      background: rgba(34,197,94,.07);
+      border: 1px solid rgba(34,197,94,.3);
+      border-radius: 8px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .arb-alert-left { display: flex; flex-direction: column; gap: 4px; }
+
+    .arb-label {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--green);
+      opacity: 0.8;
+    }
+
+    .arb-desc { font-weight: 600; color: var(--text); }
+
+    .arb-breakdown { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+    .arb-profit {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+    }
+
+    .profit-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--green);
+    }
+
+    .profit-label { color: var(--muted); font-size: 11px; }
+
+    /* ── Table ── */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      background: rgba(255,255,255,.03);
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.1s;
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+
+    tbody tr:hover { background: rgba(255,255,255,.025); }
+
+    td {
+      padding: 10px 14px;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    .market-name { color: var(--text); font-weight: 500; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+    .market-league {
+      display: inline-block;
+      background: rgba(59,130,246,.15);
+      color: var(--blue);
+      border: 1px solid rgba(59,130,246,.25);
+      border-radius: 4px;
+      padding: 1px 7px;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .price-cell { font-size: 13px; font-weight: 600; }
+    .price-yes { color: var(--green); }
+    .price-no  { color: var(--red); }
+    .price-na  { color: var(--muted); }
+
+    .cost-cell { font-weight: 700; }
+    .cost-arb   { color: var(--green); }
+    .cost-close { color: var(--yellow); }
+    .cost-ok    { color: var(--muted); }
+
+    .gap-neg { color: var(--green); font-weight: 700; }
+    .gap-pos  { color: var(--muted); }
+
+    .type-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      background: rgba(168,85,247,.15);
+      color: var(--purple);
+      border: 1px solid rgba(168,85,247,.25);
+    }
+
+    /* ── Circuit breaker ── */
+    .cb-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .cb-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+
+    .cb-label { color: var(--muted); font-size: 11px; margin-bottom: 6px; }
+
+    .progress-bar {
+      height: 6px;
+      background: rgba(255,255,255,.08);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.3s ease;
+    }
+
+    .fill-green  { background: var(--green); }
+    .fill-yellow { background: var(--yellow); }
+    .fill-red    { background: var(--red); }
+
+    .cb-values {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      margin-top: 4px;
+      color: var(--muted);
+    }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 20px 24px;
+      color: var(--muted);
+      font-size: 11px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">POLY<span>↔</span>KALSHI <span style="color:var(--muted);font-weight:400;font-size:12px;">arb v2.0</span></div>
+  <div class="header-meta">
+    <span class="badge badge-dry"><span class="dot"></span>DRY RUN</span>
+    <span class="badge badge-live" style="display:none"><span class="dot"></span>LIVE</span>
+    <span class="badge badge-halt" style="display:none"><span class="dot"></span>HALTED</span>
+    <span class="last-update">Updated: <span id="ts">—</span></span>
+  </div>
+</header>
+
+<main>
+
+  <!-- ── Stat cards ── -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Tracked Markets</div>
+      <div class="stat-value cyan" id="total-markets">—</div>
+      <div class="stat-sub">matched pairs</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">With Both Prices</div>
+      <div class="stat-value green" id="both-prices">—</div>
+      <div class="stat-sub">Kalshi + Poly</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Best Gap</div>
+      <div class="stat-value yellow" id="best-gap">—</div>
+      <div class="stat-sub">vs threshold</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Arb Threshold</div>
+      <div class="stat-value blue">99.5¢</div>
+      <div class="stat-sub">0.5 % profit min</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Realized P&amp;L</div>
+      <div class="stat-value green" id="pnl">$0.00</div>
+      <div class="stat-sub">today</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Executions</div>
+      <div class="stat-value blue" id="execs">0</div>
+      <div class="stat-sub">today</div>
+    </div>
+  </div>
+
+  <!-- ── Best opportunity ── -->
+  <div>
+    <div class="section-title">Best Opportunity</div>
+    <div class="arb-alert" id="best-arb-card">
+      <div class="arb-alert-left">
+        <div class="arb-label">Cross-platform arb detected</div>
+        <div class="arb-desc" id="best-desc">—</div>
+        <div class="arb-breakdown" id="best-breakdown">—</div>
+      </div>
+      <div class="arb-profit">
+        <div class="profit-value" id="best-profit">—</div>
+        <div class="profit-label">potential profit / contract</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Market table ── -->
+  <div>
+    <div class="section-title">Market Pairs</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Market</th>
+            <th>League</th>
+            <th>Type</th>
+            <th>K YES</th>
+            <th>K NO</th>
+            <th>P YES</th>
+            <th>P NO</th>
+            <th>Best Cost</th>
+            <th>Gap (¢)</th>
+          </tr>
+        </thead>
+        <tbody id="market-tbody">
+          <tr><td colspan="9" style="color:var(--muted);text-align:center;padding:28px">Loading market data…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Circuit breaker ── -->
+  <div>
+    <div class="section-title">Circuit Breaker</div>
+    <div class="cb-grid">
+      <div class="cb-item">
+        <div class="cb-label">Position / Market</div>
+        <div style="font-weight:700;color:var(--text)" id="cb-pos-market">0 / 100</div>
+        <div class="progress-bar"><div class="progress-fill fill-green" id="cb-pos-market-bar" style="width:0%"></div></div>
+        <div class="cb-values"><span>contracts</span><span id="cb-pos-market-pct">0%</span></div>
+      </div>
+      <div class="cb-item">
+        <div class="cb-label">Total Position</div>
+        <div style="font-weight:700;color:var(--text)" id="cb-pos-total">0 / 500</div>
+        <div class="progress-bar"><div class="progress-fill fill-green" id="cb-pos-total-bar" style="width:0%"></div></div>
+        <div class="cb-values"><span>contracts</span><span id="cb-pos-total-pct">0%</span></div>
+      </div>
+      <div class="cb-item">
+        <div class="cb-label">Daily Loss</div>
+        <div style="font-weight:700;color:var(--text)" id="cb-loss">$0.00 / $50.00</div>
+        <div class="progress-bar"><div class="progress-fill fill-green" id="cb-loss-bar" style="width:0%"></div></div>
+        <div class="cb-values"><span>USD</span><span id="cb-loss-pct">0%</span></div>
+      </div>
+      <div class="cb-item">
+        <div class="cb-label">Consecutive Errors</div>
+        <div style="font-weight:700;color:var(--text)" id="cb-errors">0 / 5</div>
+        <div class="progress-bar"><div class="progress-fill fill-green" id="cb-errors-bar" style="width:0%"></div></div>
+        <div class="cb-values"><span>errors</span><span id="cb-errors-pct">0%</span></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Polymarket-Kalshi Arb Bot v2.0 &nbsp;·&nbsp; Threshold: &lt;99.5¢ &nbsp;·&nbsp; Leagues: EPL, BUN, LAL, SEA, LIG1, UCL, UEL, EFLC, NBA, NFL, NHL, MLB, MLS, NCAAF
+</footer>
+
+<script>
+/* ──────────────────────────────────────────────
+   Demo data — replace with real API/WebSocket
+   calls when you wire up a backend endpoint.
+   ────────────────────────────────────────────── */
+
+const THRESHOLD = 99.5; // cents
+
+const DEMO_MARKETS = [
+  { desc: "Arsenal vs Man City",         league: "EPL",       type: "moneyline", kYes: 44, kNo: 53, pYes: 43, pNo: 54 },
+  { desc: "Arsenal vs Man City",         league: "EPL",       type: "spread",    kYes: 52, kNo: 48, pYes: 51, pNo: 49 },
+  { desc: "Real Madrid vs Barcelona",    league: "LALIGA",    type: "moneyline", kYes: 61, kNo: 35, pYes: 60, pNo: 36 },
+  { desc: "Real Madrid vs Barcelona",    league: "LALIGA",    type: "btts",      kYes: 57, kNo: 41, pYes: 56, pNo: 42 },
+  { desc: "Bayern vs Dortmund",          league: "BUN",       type: "moneyline", kYes: 58, kNo: 39, pYes: 57, pNo: 40 },
+  { desc: "Bayern vs Dortmund",          league: "BUN",       type: "total",     kYes: 49, kNo: 49, pYes: 48, pNo: 50 },
+  { desc: "Juventus vs Inter Milan",     league: "SERIEA",    type: "moneyline", kYes: 46, kNo: 50, pYes: 45, pNo: 51 },
+  { desc: "PSG vs Lyon",                 league: "LIGUE1",    type: "moneyline", kYes: 72, kNo: 25, pYes: 71, pNo: 26 },
+  { desc: "Chelsea vs Arsenal",          league: "UCL",       type: "moneyline", kYes: 38, kNo: 59, pYes: 37, pNo: 58 },
+  { desc: "Lakers vs Celtics",           league: "NBA",       type: "moneyline", kYes: 42, kNo: 55, pYes: 41, pNo: 54 },
+  { desc: "Lakers vs Celtics",           league: "NBA",       type: "spread",    kYes: 51, kNo: 47, pYes: 50, pNo: 48 },
+  { desc: "Chiefs vs Eagles",            league: "NFL",       type: "moneyline", kYes: 55, kNo: 43, pYes: 54, pNo: 44 },
+  { desc: "Maple Leafs vs Rangers",      league: "NHL",       type: "moneyline", kYes: 48, kNo: 50, pYes: 47, pNo: 51 },
+  { desc: "Yankees vs Red Sox",          league: "MLB",       type: "moneyline", kYes: 53, kNo: 45, pYes: 52, pNo: 46 },
+];
+
+function kFee(contracts, price) {
+  // Kalshi fee: ceil(0.07 × contracts × price/100 × (1 - price/100)) in cents
+  return Math.ceil(0.07 * contracts * (price / 100) * (1 - price / 100) * 100);
+}
+
+function computeBestCost(m) {
+  const fee1 = kFee(1, m.kNo);
+  const cost1 = m.pYes + m.kNo + fee1; // P_yes + K_no
+
+  const fee2 = kFee(1, m.kYes);
+  const cost2 = m.kYes + fee2 + m.pNo; // K_yes + P_no
+
+  if (cost1 <= cost2) return { cost: cost1, fee: fee1, type: "P_yes + K_no", isPolyYes: true };
+  return { cost: cost2, fee: fee2, type: "K_yes + P_no", isPolyYes: false };
+}
+
+function fmt(cents) {
+  return cents > 0 ? cents + "¢" : "—";
+}
+
+function progressColor(pct) {
+  if (pct >= 80) return "fill-red";
+  if (pct >= 50) return "fill-yellow";
+  return "fill-green";
+}
+
+function setProgress(barId, pctId, pct) {
+  const bar = document.getElementById(barId);
+  const lbl = document.getElementById(pctId);
+  bar.style.width = Math.min(pct, 100) + "%";
+  bar.className = "progress-fill " + progressColor(pct);
+  lbl.textContent = Math.round(pct) + "%";
+}
+
+function render(markets) {
+  // Compute per-row arb data
+  const rows = markets.map(m => {
+    const both = m.kYes > 0 && m.kNo > 0 && m.pYes > 0 && m.pNo > 0;
+    const arb = both ? computeBestCost(m) : null;
+    return { ...m, both, arb };
+  });
+
+  // Summary stats
+  const withBoth = rows.filter(r => r.both).length;
+  document.getElementById("total-markets").textContent = rows.length;
+  document.getElementById("both-prices").textContent = withBoth;
+
+  // Best arb
+  const withArb = rows.filter(r => r.arb).sort((a, b) => a.arb.cost - b.arb.cost);
+  if (withArb.length > 0) {
+    const best = withArb[0];
+    const gap = best.arb.cost - THRESHOLD;
+    const profit = (100 - best.arb.cost).toFixed(1);
+    const gapStr = (gap >= 0 ? "+" : "") + gap.toFixed(1) + "¢";
+    document.getElementById("best-gap").textContent = gapStr;
+    document.getElementById("best-gap").className = "stat-value " + (gap <= 0 ? "green" : "yellow");
+    document.getElementById("best-desc").textContent = best.desc + " (" + best.type + ")";
+    const legStr = best.arb.isPolyYes
+      ? `P_yes(${best.pYes}¢) + K_no(${best.kNo}¢) + K_fee(${best.arb.fee}¢) = ${best.arb.cost}¢`
+      : `K_yes(${best.kYes}¢) + P_no(${best.pNo}¢) + K_fee(${best.arb.fee}¢) = ${best.arb.cost}¢`;
+    document.getElementById("best-breakdown").textContent = legStr;
+    document.getElementById("best-profit").textContent = profit + "¢";
+    document.getElementById("best-arb-card").style.borderColor = gap <= 0 ? "rgba(34,197,94,.4)" : "rgba(234,179,8,.3)";
+  } else {
+    document.getElementById("best-gap").textContent = "N/A";
+  }
+
+  // Table
+  const tbody = document.getElementById("market-tbody");
+  tbody.innerHTML = "";
+  for (const r of rows) {
+    const tr = document.createElement("tr");
+
+    const costStr  = r.arb ? r.arb.cost.toFixed(1) + "¢" : "—";
+    const costCls  = r.arb
+      ? (r.arb.cost <= THRESHOLD ? "cost-arb" : r.arb.cost <= THRESHOLD + 5 ? "cost-close" : "cost-ok")
+      : "cost-ok";
+    const gapStr   = r.arb ? ((r.arb.cost - THRESHOLD) >= 0 ? "+" : "") + (r.arb.cost - THRESHOLD).toFixed(1) : "—";
+    const gapCls   = r.arb && (r.arb.cost - THRESHOLD) <= 0 ? "gap-neg" : "gap-pos";
+
+    tr.innerHTML = `
+      <td class="market-name">${r.desc}</td>
+      <td><span class="market-league">${r.league}</span></td>
+      <td><span class="type-badge">${r.type}</span></td>
+      <td class="price-cell price-yes">${fmt(r.kYes)}</td>
+      <td class="price-cell price-no">${fmt(r.kNo)}</td>
+      <td class="price-cell price-yes">${fmt(r.pYes)}</td>
+      <td class="price-cell price-no">${fmt(r.pNo)}</td>
+      <td class="price-cell cost-cell ${costCls}">${costStr}</td>
+      <td class="${gapCls}">${gapStr}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  // Timestamp
+  document.getElementById("ts").textContent = new Date().toLocaleTimeString();
+}
+
+// ── Circuit-breaker demo values ──
+function renderCB() {
+  const posMarket = 12, maxPosMarket = 100;
+  const posTotal  = 47, maxPosTotal  = 500;
+  const dailyLoss = 120, maxLoss    = 5000; // cents
+  const errors    = 1,  maxErrors   = 5;
+
+  document.getElementById("cb-pos-market").textContent = `${posMarket} / ${maxPosMarket}`;
+  document.getElementById("cb-pos-total").textContent  = `${posTotal} / ${maxPosTotal}`;
+  document.getElementById("cb-loss").textContent = `$${(dailyLoss/100).toFixed(2)} / $${(maxLoss/100).toFixed(2)}`;
+  document.getElementById("cb-errors").textContent = `${errors} / ${maxErrors}`;
+
+  setProgress("cb-pos-market-bar", "cb-pos-market-pct", posMarket / maxPosMarket * 100);
+  setProgress("cb-pos-total-bar",  "cb-pos-total-pct",  posTotal / maxPosTotal * 100);
+  setProgress("cb-loss-bar",       "cb-loss-pct",       dailyLoss / maxLoss * 100);
+  setProgress("cb-errors-bar",     "cb-errors-pct",     errors / maxErrors * 100);
+}
+
+// ── Initial render ──
+render(DEMO_MARKETS);
+renderCB();
+
+/*
+  ── WebSocket integration (uncomment + adapt when backend is ready) ──
+
+  const ws = new WebSocket("ws://localhost:8080/state");
+  ws.onmessage = (ev) => {
+    const data = JSON.parse(ev.data);
+    render(data.markets);
+    // renderCB(data.circuit_breaker);
+  };
+*/
+</script>
+</body>
+</html>
